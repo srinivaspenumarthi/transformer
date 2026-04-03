@@ -588,7 +588,7 @@ def concepts_cost(concept_attn, attn_targets):
     if attn_targets.dim() < 3:
         attn_targets = attn_targets.unsqueeze(1)
     norm = attn_targets.sum(-1, keepdims=True)
-    idx = ~torch.isnan(norm).squeeze()
+    idx = ~torch.isnan(norm).squeeze(-1)
     if not torch.any(idx):
         return 0.0
     # MSE requires both floats to be of the same type
@@ -611,7 +611,7 @@ def spatial_concepts_cost(spatial_concept_attn, attn_targets):
     if spatial_concept_attn is None:
         return 0.0
     norm = attn_targets.sum(-1, keepdims=True)
-    idx = ~torch.isnan(norm).squeeze()
+    idx = ~torch.isnan(norm).squeeze(-1)
     if not torch.any(idx):
         return 0.0
     norm_attn_targets = (attn_targets[idx] / norm[idx]).float()

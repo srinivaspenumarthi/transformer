@@ -1,0 +1,16 @@
+attention_sparsity: 0.5
+baseline: false
+batch_size: 1
+ctc_model: cub_cvit
+data_dir: data
+data_name: CUB2011Parts
+debug: false
+disable_lr_scheduler: false
+expl_lambda: 1.0
+finetune_unfreeze_epoch: 0
+learning_rate: 5.0e-05
+max_epochs: 1
+num_workers: 0
+seed: 42
+warmup: 10
+weight_decay: 0.001

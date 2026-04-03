@@ -48,4 +48,7 @@ torch.manual_seed(args.seed)
 np.random.seed(args.seed)
 
 model, trainer = run_exp(args)
-test_results = trainer.test()
+if args.debug:
+    test_results = trainer.test(model=model, ckpt_path=None)
+else:
+    test_results = trainer.test()

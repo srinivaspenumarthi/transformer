@@ -242,20 +242,14 @@ def get_trainer(max_epochs, logger, callbacks, amp=False, debug=False):
         )
     else:
         if torch.cuda.device_count():
-            if amp:
-                kwargs = {"amp_backend": "apex", "amp_level": "O2", "precision": 16}
-            else:
-                kwargs = {}
-
             trainer = pl.Trainer(
                 logger=logger,
-                gpus=-1,
+                gpus=1,
                 auto_select_gpus=True,
                 max_epochs=max_epochs,
                 callbacks=callbacks,
                 progress_bar_refresh_rate=10,
                 gradient_clip_val=1.0,
-                **kwargs,
             )
         else:
             trainer = pl.Trainer(

@@ -58,6 +58,10 @@ class CUB2011Parts_dataset(VisionDataset):
     num_non_spatial_attributes = len(non_spatial_attributes_pos)
     num_spatial_attributes = len(spatial_attributes_pos)
 
+    @staticmethod
+    def _read_whitespace_csv(path, names=None, usecols=None):
+        return pd.read_csv(path, sep=r'\s+', names=names, usecols=usecols, engine='python')
+
     def __init__(self, root='~/data/cub2011', train=True, crop=True,
                  transform=None, target_transform=None, download=False, resize_size=None):
         super().__init__(root, transform=transform, target_transform=target_transform)
@@ -74,9 +78,12 @@ class CUB2011Parts_dataset(VisionDataset):
 
         # Process images by cropping them
         if self.crop:
-            if not os.path.exists(os.path.join(self.root, self.cropped_folder)):
-                os.mkdir(os.path.join(self.root, self.cropped_folder))
-                self._crop_images()
+            cropped_root = os.path.join(self.root, self.cropped_folder)
+            if not os.path.exists(cropped_root):
+                os.mkdir(cropped_root)
+            # Resume-friendly preprocessing: if a previous run was interrupted,
+            # continue generating only the missing cropped files.
+            self._crop_images()
             self.sample_folder = self.cropped_folder
         else:
             self.sample_folder = self.base_folder
@@ -86,12 +93,18 @@ class CUB2011Parts_dataset(VisionDataset):
 
     def _load_metadata(self):
         # Load images paths
-        images = pd.read_csv(os.path.join(self.root, 'CUB_200_2011', 'images.txt'), sep=' ',
-                             names=['img_id', 'filepath'])
-        image_class_labels = pd.read_csv(os.path.join(self.root, 'CUB_200_2011', 'image_class_labels.txt'),
-                                         sep=' ', names=['img_id', 'target'])
-        train_test_split = pd.read_csv(os.path.join(self.root, 'CUB_200_2011', 'train_test_split.txt'),
-                                       sep=' ', names=['img_id', 'is_training_img'])
+        images = self._read_whitespace_csv(
+            os.path.join(self.root, 'CUB_200_2011', 'images.txt'),
+            names=['img_id', 'filepath']
+        )
+        image_class_labels = self._read_whitespace_csv(
+            os.path.join(self.root, 'CUB_200_2011', 'image_class_labels.txt'),
+            names=['img_id', 'target']
+        )
+        train_test_split = self._read_whitespace_csv(
+            os.path.join(self.root, 'CUB_200_2011', 'train_test_split.txt'),
+            names=['img_id', 'is_training_img']
+        )
         data = images.merge(image_class_labels, on='img_id')
 
         # Load bounding boxes
@@ -102,8 +115,11 @@ class CUB2011Parts_dataset(VisionDataset):
         self.parts = self._load_parts(self.root)
 
         # Load class names
-        class_names = pd.read_csv(os.path.join(self.root, 'CUB_200_2011', 'classes.txt'),
-                                  sep=' ', names=['class_name'], usecols=[1])
+        class_names = self._read_whitespace_csv(
+            os.path.join(self.root, 'CUB_200_2011', 'classes.txt'),
+            names=['class_name'],
+            usecols=[1]
+        )
         self.class_names = class_names['class_name'].to_list()
 
         self.num_classes = len(self.class_names)
@@ -156,8 +172,10 @@ class CUB2011Parts_dataset(VisionDataset):
 
     @staticmethod
     def _load_bounding_boxes(root):
-        bbox = pd.read_csv(os.path.join(root, 'CUB_200_2011', 'bounding_boxes.txt'), sep=' ',
-                           names=['img_id', 'x1', 'y1', 'w', 'h'])
+        bbox = CUB2011Parts_dataset._read_whitespace_csv(
+            os.path.join(root, 'CUB_200_2011', 'bounding_boxes.txt'),
+            names=['img_id', 'x1', 'y1', 'w', 'h']
+        )
         bbox.img_id = bbox.img_id.astype(int)
         bbox["x2"] = bbox.x1 + bbox.w
         bbox["y2"] = bbox.y1 + bbox.h
@@ -165,8 +183,10 @@ class CUB2011Parts_dataset(VisionDataset):
 
     @staticmethod
     def _load_parts(root):
-        parts = pd.read_csv(os.path.join(root, 'CUB_200_2011', 'parts', 'part_locs.txt'),
-                            sep=' ', names=['img_id', 'part_id', 'x', 'y', 'visible'])
+        parts = CUB2011Parts_dataset._read_whitespace_csv(
+            os.path.join(root, 'CUB_200_2011', 'parts', 'part_locs.txt'),
+            names=['img_id', 'part_id', 'x', 'y', 'visible']
+        )
         parts.img_id = parts.img_id.astype(int)
         parts.part_id = parts.part_id.astype(int)
         parts.visible = parts.visible.astype(bool)
@@ -175,8 +195,10 @@ class CUB2011Parts_dataset(VisionDataset):
     @staticmethod
     def _load_attributes(root):
         # Load list of attributes
-        attr_list = pd.read_csv(os.path.join(root, 'CUB_200_2011', 'attributes.txt'),
-                                sep=' ', names=['attr_id', 'def'])
+        attr_list = CUB2011Parts_dataset._read_whitespace_csv(
+            os.path.join(root, 'CUB_200_2011', 'attributes.txt'),
+            names=['attr_id', 'def']
+        )
 
         # Find parts corresponding to each attribute
         has2part = {
@@ -208,8 +230,11 @@ class CUB2011Parts_dataset(VisionDataset):
                 attr_id2parts[k] += part
 
         # Load attributes of each image
-        attributes = pd.read_csv(os.path.join(root, 'CUB_200_2011', 'attributes', 'image_attribute_labels.txt'),
-                                 sep=' ', names=['img_id', 'attr_id', 'is_present', 'certainty', 'time'])
+        attributes = CUB2011Parts_dataset._read_whitespace_csv(
+            os.path.join(root, 'CUB_200_2011', 'attributes', 'image_attribute_labels.txt'),
+            names=['img_id', 'attr_id', 'is_present'],
+            usecols=[0, 1, 2]
+        )
         attributes.img_id = attributes.img_id.astype(int)
         attributes.attr_id = attributes.attr_id.astype(int)
         attributes.is_present = attributes.is_present.astype(int)
@@ -288,12 +313,15 @@ class CUB2011Parts_dataset(VisionDataset):
         for img_id, sample in tqdm(self.data.iterrows(), total=len(self.data),
                                    desc="Cropping and saving images..."):
             path = os.path.join(self.root, self.base_folder, sample.filepath)
-            img = self.loader(path)
-
-            proc_img = img.crop(sample[['x1', 'y1', 'x2', 'y2']])
             proc_filename = os.path.join(self.root, self.cropped_folder, sample.filepath)
+            if os.path.exists(proc_filename):
+                continue
             if not os.path.exists(os.path.dirname(proc_filename)):
-                os.mkdir(os.path.dirname(proc_filename))
+                os.makedirs(os.path.dirname(proc_filename), exist_ok=True)
+
+            img = self.loader(path)
+            crop_box = tuple(sample[['x1', 'y1', 'x2', 'y2']].tolist())
+            proc_img = img.crop(crop_box)
             proc_img.save(proc_filename)
 
     def __len__(self):

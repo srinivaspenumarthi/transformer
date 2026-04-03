@@ -25,6 +25,15 @@ These can be installed using `pip` by running:
 pip install -r requirements.txt
 ```
 
+On Apple Silicon Macs, use a virtual environment before installing. The original dependency pins were published for an older Intel-based Python stack, and recent `arm64` builds can otherwise fall back to compiling old `numpy`/`scipy` from source.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install -r requirements.txt
+```
+
 
 ## Usage
 
@@ -131,6 +140,5 @@ optional arguments:
 ## Citation
 > Mattia Rigotti, Christoph Miksovic, Ioana Giurgiu, Thomas Gschwind, Paolo Scotton, "Attention-based Interpretability with Concept Transformers",
 in International Conference on Learning Representations (ICLR), 2022 [[OpenReview](https://openreview.net/pdf?id=kAa9eDS0RdO)]
-
 
 
